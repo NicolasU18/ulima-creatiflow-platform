@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from '../iam/components/ProtectedRoute';
 import Layout from './Layout';
 import AuthPage from '../iam/pages/AuthPage';
+import ClientsPage from '../crm/pages/ClientsPage';
 import Placeholder from './Placeholder';
 
 export default function App() {
@@ -11,7 +12,7 @@ export default function App() {
       <Route path="/login" element={<AuthPage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
-          <Route path="/clientes" element={<Placeholder title="Clientes" />} />
+          <Route path="/clientes" element={<ClientsPage />} />
           <Route path="/proyectos" element={<Placeholder title="Proyectos" />} />
           <Route path="/entregables" element={<Placeholder title="Entregables pendientes" />} />
         </Route>
