@@ -1,17 +1,26 @@
-// API simulada de proyectos: HU-09 Crear proyecto. El filtro por estado y el detalle (HU-10) se agregan después.
+// API simulada de proyectos: HU-09 Crear proyecto y HU-10 Listar proyectos y filtrar por estado.
 import { saveDb } from '../db';
 import { ok, fail, nextId, clean, toId } from '../support';
 import { hasErrors } from '../../shared/utils/validation';
-import { validateProject, ProjectStatus } from '../../projects/model/projectRules';
+import { validateProject, ProjectStatus, PROJECT_FILTERS } from '../../projects/model/projectRules';
 
 const toResource = (db, { usuarioId, ...project }) => ({
   ...project,
   clienteNombre: db.clientes.find((c) => c.id === project.clienteId)?.nombre ?? '',
 });
 
-function getAllProjects({ db, user }) {
+// Busca un proyecto SOLO entre los del freelancer autenticado. También lo usan los entregables.
+export function findOwnProject(db, projectId, user) {
+  return db.proyectos.find((p) => p.id === Number(projectId) && p.usuarioId === user.id);
+}
+
+function getAllProjects({ db, query, user }) {
+  const estado = query.estado || 'TODOS';
+  if (!PROJECT_FILTERS.includes(estado)) return fail(400, 'El estado indicado no es válido.');
   const result = db.proyectos
     .filter((p) => p.usuarioId === user.id)
+    .filter((p) => estado === 'TODOS' || p.estado === estado)
+    .sort((a, b) => a.fechaFin.localeCompare(b.fechaFin))
     .map((p) => toResource(db, p));
   return ok(result);
 }
@@ -34,7 +43,14 @@ function createProject({ db, body, user }) {
   return ok(toResource(db, project), 201);
 }
 
+function getProjectById({ db, params, user }) {
+  const project = findOwnProject(db, params.projectId, user);
+  if (!project) return fail(404, 'Proyecto no encontrado.');
+  return ok(toResource(db, project));
+}
+
 export const projectsRoutes = [
   { method: 'GET', path: '/api/v1/projects', handler: getAllProjects },
   { method: 'POST', path: '/api/v1/projects', handler: createProject },
+  { method: 'GET', path: '/api/v1/projects/:projectId', handler: getProjectById },
 ];

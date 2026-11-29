@@ -1,11 +1,13 @@
-// Reglas de proyectos: HU-09 Crear proyecto. Los filtros (HU-10) se agregan después.
+// Reglas de proyectos: HU-09 Crear proyecto y HU-10 Listar y filtrar por estado.
 // Los estados viajan en la API como constantes (igual que un enum de Java: PENDIENTE, EN_CURSO...)
 // y la interfaz muestra su etiqueta legible.
 import { isBlank } from '../../shared/utils/validation';
 
 export const ProjectStatus = Object.freeze({ PENDIENTE: 'PENDIENTE', EN_CURSO: 'EN_CURSO', FINALIZADO: 'FINALIZADO' });
 
-const LABELS = Object.freeze({ PENDIENTE: 'Pendiente', EN_CURSO: 'En curso', FINALIZADO: 'Finalizado' });
+export const PROJECT_FILTERS = ['TODOS', ...Object.values(ProjectStatus)];
+
+const LABELS = Object.freeze({ TODOS: 'Todos', PENDIENTE: 'Pendiente', EN_CURSO: 'En curso', FINALIZADO: 'Finalizado' });
 
 export const projectStatusLabel = (status) => LABELS[status] ?? status;
 

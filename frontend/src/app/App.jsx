@@ -4,6 +4,7 @@ import Layout from './Layout';
 import AuthPage from '../iam/pages/AuthPage';
 import ClientsPage from '../crm/pages/ClientsPage';
 import ProjectsPage from '../projects/pages/ProjectsPage';
+import ProjectDetailPage from '../projects/pages/ProjectDetailPage';
 import Placeholder from './Placeholder';
 
 export default function App() {
@@ -15,6 +16,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/clientes" element={<ClientsPage />} />
           <Route path="/proyectos" element={<ProjectsPage />} />
+          <Route path="/proyectos/:id" element={<ProjectDetailPage />} />
           <Route path="/entregables" element={<Placeholder title="Entregables pendientes" />} />
         </Route>
       </Route>

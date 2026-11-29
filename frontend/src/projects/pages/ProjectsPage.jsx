@@ -1,17 +1,25 @@
-// M-04. Creación de proyectos (HU-09). El filtro por estado y el detalle (HU-10) se agregan después.
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+// M-04. Creación (HU-09), listado y filtro por estado (HU-10) de proyectos.
+import { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import Field from '../../shared/components/Field';
 import Alert from '../../shared/components/Alert';
 import { projectService } from '../services/projectService';
 import { clientService } from '../../crm/services/clientService';
-import { validateProject, projectStatusLabel } from '../model/projectRules';
+import { validateProject, PROJECT_FILTERS, projectStatusLabel } from '../model/projectRules';
 import { hasErrors } from '../../shared/utils/validation';
 import { formatDate } from '../../shared/utils/format';
 
 const emptyProject = { nombre: '', clienteId: '', descripcion: '', fechaInicio: '', fechaFin: '' };
 
 export default function ProjectsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requested = searchParams.get('estado') || 'TODOS';
+  // Último filtro válido: si llega un estado no previsto se conserva este (HU-10 esc. 6).
+  const lastValidFilter = useRef('TODOS');
+  const isValidFilter = PROJECT_FILTERS.includes(requested);
+  if (isValidFilter) lastValidFilter.current = requested;
+  const filter = lastValidFilter.current;
+
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -27,15 +35,17 @@ export default function ProjectsPage() {
 
   useEffect(() => {
     setLoading(true);
-    projectService.getAll()
+    projectService.getAll(filter)
       .then((data) => { setProjects(data); setLoadError(''); })
       .catch((error) => setLoadError(error.message))
       .finally(() => setLoading(false));
-  }, [reload]);
+  }, [filter, reload]);
 
   useEffect(() => {
     clientService.getAll().then(setClients).catch(() => setClients([]));
   }, []);
+
+  const changeFilter = (estado) => setSearchParams(estado === 'TODOS' ? {} : { estado });
 
   const openForm = () => { setShowForm(true); setSuccess(''); };
   const closeForm = () => { setShowForm(false); setForm(emptyProject); setErrors({}); setFormError(''); };
@@ -64,28 +74,40 @@ export default function ProjectsPage() {
 
   let emptyMessage = null;
   if (!loading && projects.length === 0) {
-    emptyMessage = 'Aún no tienes proyectos registrados.';
+    emptyMessage = filter === 'TODOS'
+      ? 'Aún no tienes proyectos registrados.'
+      : `No hay proyectos con estado ${projectStatusLabel(filter)}.`;
   }
 
   return (
     <>
       <header className="page-header">
         <h1>Proyectos</h1>
-        <p>Crea proyectos para clientes propios.</p>
+        <p>Crea proyectos para clientes propios y consulta sus estados.</p>
       </header>
 
       <div className="toolbar">
-        <div />
+        <div className="tabs" role="tablist" aria-label="Filtrar por estado">
+          {PROJECT_FILTERS.map((estado) => (
+            <button key={estado} type="button" role="tab" aria-selected={filter === estado}
+              className={`tab ${filter === estado ? 'active' : ''}`} onClick={() => changeFilter(estado)}>
+              {projectStatusLabel(estado)}
+            </button>
+          ))}
+        </div>
         <button type="button" className="btn" onClick={openForm}>Nuevo proyecto</button>
       </div>
 
+      {!isValidFilter && (
+        <Alert type="warning">El estado «{requested}» no es válido. Se mantiene el filtro «{projectStatusLabel(filter)}».</Alert>
+      )}
       <Alert type="success">{success}</Alert>
       <Alert>{loadError}</Alert>
 
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th>Proyecto</th><th>Cliente</th><th>Estado</th><th>Fecha fin</th></tr>
+            <tr><th>Proyecto</th><th>Cliente</th><th>Estado</th><th>Fecha fin</th><th>Acción</th></tr>
           </thead>
           <tbody>
             {projects.map((p) => (
@@ -94,9 +116,10 @@ export default function ProjectsPage() {
                 <td>{p.clienteNombre}</td>
                 <td><span className={`badge badge-${p.estado.toLowerCase()}`}>{projectStatusLabel(p.estado)}</span></td>
                 <td>{formatDate(p.fechaFin)}</td>
+                <td><Link to={`/proyectos/${p.id}`}>Ver</Link></td>
               </tr>
             ))}
-            {emptyMessage && <tr><td colSpan={4} className="empty">{emptyMessage}</td></tr>}
+            {emptyMessage && <tr><td colSpan={5} className="empty">{emptyMessage}</td></tr>}
           </tbody>
         </table>
       </div>
