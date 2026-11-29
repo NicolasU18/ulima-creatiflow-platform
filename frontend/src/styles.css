@@ -113,6 +113,10 @@ td { padding: 11px 12px; border-top: 1px solid #e5e7eb; font-size: 14px; }
 td.empty, p.empty { color: var(--muted); text-align: center; padding: 20px; }
 
 .badge { font-size: 13px; }
+.status-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 0 0 18px; }
+.status-form .project-state { margin: 0; }
+.status-messages { flex-basis: 100%; }
+.status-messages:empty { display: none; }
 .project-state { color: var(--primary); font-weight: bold; font-size: 17px; margin: 0 0 18px; }
 
 /* ----- Detalle de proyecto (M-05) ----- */

@@ -1,8 +1,9 @@
-// API simulada de proyectos: HU-09 Crear proyecto y HU-10 Listar proyectos y filtrar por estado.
+// API simulada de proyectos: HU-09 Crear proyecto, HU-10 Listar proyectos y filtrar por estado
+// y HU-12 Actualizar estado del proyecto (adelanto del Sprint 2).
 import { saveDb } from '../db';
 import { ok, fail, nextId, clean, toId } from '../support';
 import { hasErrors } from '../../shared/utils/validation';
-import { validateProject, ProjectStatus, PROJECT_FILTERS } from '../../projects/model/projectRules';
+import { validateProject, validateStatusChange, ProjectStatus, PROJECT_FILTERS } from '../../projects/model/projectRules';
 
 const toResource = (db, { usuarioId, ...project }) => ({
   ...project,
@@ -49,8 +50,26 @@ function getProjectById({ db, params, user }) {
   return ok(toResource(db, project));
 }
 
+function updateProjectStatus({ db, body, params, user }) {
+  const project = findOwnProject(db, params.projectId, user);
+  if (!project) return fail(404, 'Proyecto no encontrado.');
+  const estado = clean(body.estado);
+  if (!Object.values(ProjectStatus).includes(estado)) {
+    // Estado ajeno al catálogo: se rechaza y se conserva el anterior (HU-12 esc. 4).
+    const message = validateStatusChange(project.estado, estado, 0);
+    return fail(400, message, { estado: message });
+  }
+  const pending = db.entregables.filter((e) => e.proyectoId === project.id && e.estado === 'PENDIENTE').length;
+  const error = validateStatusChange(project.estado, estado, pending);
+  if (error) return fail(409, error); // transición no permitida o entregables pendientes (HU-12 esc. 2)
+  project.estado = estado;
+  saveDb(db);
+  return ok(toResource(db, project));
+}
+
 export const projectsRoutes = [
   { method: 'GET', path: '/api/v1/projects', handler: getAllProjects },
   { method: 'POST', path: '/api/v1/projects', handler: createProject },
   { method: 'GET', path: '/api/v1/projects/:projectId', handler: getProjectById },
+  { method: 'PATCH', path: '/api/v1/projects/:projectId/status', handler: updateProjectStatus },
 ];

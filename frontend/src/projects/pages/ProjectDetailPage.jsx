@@ -1,9 +1,10 @@
-// M-05. Detalle del proyecto (HU-09/HU-10) con su panel de entregables (HU-15).
-// El cambio de estado y las tareas corresponden al Sprint 2 (HU-11 a HU-14).
+// M-05. Detalle del proyecto (HU-09/HU-10) con su panel de entregables (HU-15)
+// y el cambio de estado (HU-12, adelanto del Sprint 2). Las tareas son del Sprint 2 (HU-13 y HU-14).
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Alert from '../../shared/components/Alert';
 import DeliverablesPanel from '../components/DeliverablesPanel';
+import ProjectStatusForm from '../components/ProjectStatusForm';
 import { projectService } from '../services/projectService';
 import { projectStatusLabel } from '../model/projectRules';
 import { formatDate } from '../../shared/utils/format';
@@ -39,7 +40,7 @@ export default function ProjectDetailPage() {
         <p>Cliente: {project.clienteNombre} · {formatDate(project.fechaInicio)} al {formatDate(project.fechaFin)}</p>
       </header>
 
-      <p className="project-state">Estado del proyecto: {projectStatusLabel(project.estado)}</p>
+      <ProjectStatusForm project={project} onChanged={setProject} />
 
       <div className="grid-2 detail-grid">
         <DeliverablesPanel project={project} />
