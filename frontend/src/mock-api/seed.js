@@ -24,7 +24,12 @@ export async function buildSeed() {
     { id: 4, usuarioId: 2, nombre: 'Panadería Sol', empresa: 'Sol del Norte SAC', correo: 'ventas@sol.pe', telefono: '', notas: '' },
   ];
 
-  const proyectos = [];
+  const proyectos = [
+    { id: 1, usuarioId: 1, clienteId: 1, nombre: 'Identidad visual', descripcion: 'Logotipo, paleta y manual de marca', fechaInicio: '2026-10-12', fechaFin: '2026-10-30', estado: 'EN_CURSO' },
+    { id: 2, usuarioId: 1, clienteId: 2, nombre: 'Campaña digital', descripcion: 'Piezas para redes sociales', fechaInicio: '2026-11-01', fechaFin: '2026-11-15', estado: 'PENDIENTE' },
+    { id: 3, usuarioId: 1, clienteId: 3, nombre: 'Sesión fotográfica de producto', descripcion: 'Fotos para catálogo', fechaInicio: '2026-10-20', fechaFin: '2026-11-10', estado: 'EN_CURSO' },
+    { id: 4, usuarioId: 2, clienteId: 4, nombre: 'Rediseño de empaque', descripcion: '', fechaInicio: '2026-10-01', fechaFin: '2026-12-01', estado: 'PENDIENTE' },
+  ];
 
   const entregables = [];
 
