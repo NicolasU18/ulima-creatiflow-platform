@@ -1,0 +1,159 @@
+### Demo de la API de CreatiFlow (Sprint 01). Funciona con el cliente HTTP de IntelliJ o la extensión REST Client de VS Code.
+### Usa la base de datos con los datos de demostración (script V6). Mismo estilo que demo.http del repositorio de referencia.
+
+@host = http://localhost:8080
+
+### 1. HU-02 esc. 3: sin token  ->  401 "Debes iniciar sesión para continuar."
+GET {{host}}/api/v1/clients
+
+### 2. HU-01 Registrar usuario  ->  201 { id, nombre, correo } (sin contraseña ni hash)
+POST {{host}}/api/v1/authentication/sign-up
+Content-Type: application/json
+
+{ "nombre": "Ana Torres", "correo": "ana@correo.com", "password": "Clave2026" }
+
+### 3. HU-01 esc. 2: mismo correo  ->  409 "El correo ya está registrado."
+POST {{host}}/api/v1/authentication/sign-up
+Content-Type: application/json
+
+{ "nombre": "Otra", "correo": "ana@correo.com", "password": "Clave2026" }
+
+### 4. HU-01 esc. 3: contraseña corta  ->  400 errors.password
+POST {{host}}/api/v1/authentication/sign-up
+Content-Type: application/json
+
+{ "nombre": "Ana", "correo": "ana2@correo.com", "password": "Clave1" }
+
+### 5. HU-02 esc. 2: contraseña incorrecta  ->  401 "El correo o la contraseña son incorrectos."
+POST {{host}}/api/v1/authentication/sign-in
+Content-Type: application/json
+
+{ "correo": "demo@creatiflow.pe", "password": "OtraClave1" }
+
+### 6. HU-02 Iniciar sesión con la cuenta demo  ->  200 { token, user }. COPIA el token en la línea @token de abajo.
+POST {{host}}/api/v1/authentication/sign-in
+Content-Type: application/json
+
+{ "correo": "demo@creatiflow.pe", "password": "Clave2026" }
+
+@token = PEGAR_AQUI_EL_TOKEN
+
+### 7. Usuario de la sesión
+GET {{host}}/api/v1/users/me
+Authorization: Bearer {{token}}
+
+### 8. HU-06 Cartera en orden alfabético
+GET {{host}}/api/v1/clients
+Authorization: Bearer {{token}}
+
+### 9. HU-06 esc. 4: busca por empresa sin importar mayúsculas  ->  Estudio Luna
+GET {{host}}/api/v1/clients?q=LUNA
+Authorization: Bearer {{token}}
+
+### 10. HU-05 Registrar cliente sin campos opcionales  ->  201
+POST {{host}}/api/v1/clients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombre": "Imprenta Norte", "telefono": "944 222 333" }
+
+### 11. HU-05 esc. 4: correo repetido en la cartera  ->  409 errors.correo
+POST {{host}}/api/v1/clients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombre": "Duplicado", "correo": "contacto@estudioluna.pe" }
+
+### 12. HU-05 esc. 3: sin medio de contacto  ->  400 errors.contacto
+POST {{host}}/api/v1/clients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombre": "Sin contacto" }
+
+### 13. HU-09 Crear proyecto para Estudio Luna (cliente 1)  ->  201 con estado PENDIENTE
+POST {{host}}/api/v1/projects
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombre": "Rediseño web", "clienteId": 1, "descripcion": "Landing page", "fechaInicio": "2026-10-12", "fechaFin": "2026-10-30" }
+
+### 14. HU-09 esc. 3: fin antes del inicio  ->  400 errors.fechaFin
+POST {{host}}/api/v1/projects
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombre": "X", "clienteId": 1, "fechaInicio": "2026-10-12", "fechaFin": "2026-10-01" }
+
+### 15. HU-09 esc. 5: cliente 4 es de otro freelancer  ->  404, sin datos del cliente ajeno
+POST {{host}}/api/v1/projects
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombre": "X", "clienteId": 4, "fechaInicio": "2026-10-12", "fechaFin": "2026-10-30" }
+
+### 16. HU-10 Filtrar por estado (TODOS | PENDIENTE | EN_CURSO | FINALIZADO)
+GET {{host}}/api/v1/projects?estado=EN_CURSO
+Authorization: Bearer {{token}}
+
+### 17. HU-10 esc. 6: estado no previsto  ->  400 "El estado indicado no es válido."
+GET {{host}}/api/v1/projects?estado=CANCELADO
+Authorization: Bearer {{token}}
+
+### 18. Detalle de un proyecto propio
+GET {{host}}/api/v1/projects/1
+Authorization: Bearer {{token}}
+
+### 19. HU-15 Registrar entregable en Identidad visual (proyecto 1)  ->  201 con estado PENDIENTE
+POST {{host}}/api/v1/projects/1/deliverables
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "titulo": "Manual de marca", "fechaEntrega": "2026-10-30" }
+
+### 20. HU-15 esc. 3: fecha antes del inicio del proyecto  ->  400 errors.fechaEntrega
+POST {{host}}/api/v1/projects/1/deliverables
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "titulo": "Manual de marca", "fechaEntrega": "2026-10-01" }
+
+### 21. Entregables del proyecto, por fecha
+GET {{host}}/api/v1/projects/1/deliverables
+Authorization: Bearer {{token}}
+
+### 22. HU-17 Pendientes de todos mis proyectos, por fecha (no aparece "Paleta y tipografías", que ya se entregó)
+GET {{host}}/api/v1/deliverables/pending
+Authorization: Bearer {{token}}
+
+### 23. HU-12 (extra) Campaña digital (proyecto 2) pasa de Pendiente a En curso  ->  200
+PATCH {{host}}/api/v1/projects/2/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "estado": "EN_CURSO" }
+
+### 24. HU-12 esc. 2: Identidad visual tiene entregables pendientes  ->  409
+PATCH {{host}}/api/v1/projects/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "estado": "FINALIZADO" }
+
+### 25. HU-12 esc. 3: Brochure institucional (proyecto 4) ya entregó todo  ->  200 FINALIZADO
+PATCH {{host}}/api/v1/projects/4/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "estado": "FINALIZADO" }
+
+### 26. HU-12 esc. 4: estado fuera del catálogo  ->  400 errors.estado
+PATCH {{host}}/api/v1/projects/2/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "estado": "CANCELADO" }
+
+### Cerrar sesión  ->  204. Después, el mismo token responde 401.
+POST {{host}}/api/v1/authentication/sign-out
+Authorization: Bearer {{token}}
