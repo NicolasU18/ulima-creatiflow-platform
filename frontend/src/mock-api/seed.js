@@ -3,11 +3,19 @@
 // el aislamiento de información entre cuentas.
 //   demo@creatiflow.pe  / Clave2026
 //   otro@creatiflow.pe  / Clave2026
+import { hashPassword, randomSalt } from './security';
 import { DB_VERSION } from './db';
 
-// Los datos de demostración se agregan junto con cada módulo.
 export async function buildSeed() {
-  const usuarios = [];
+  const makeUser = async (id, nombre, correo) => {
+    const salt = randomSalt();
+    return { id, nombre, correo, salt, passwordHash: await hashPassword('Clave2026', salt), especialidad: '', telefono: '' };
+  };
+
+  const usuarios = [
+    await makeUser(1, 'Ana Torres', 'demo@creatiflow.pe'),
+    await makeUser(2, 'Luis Ramos', 'otro@creatiflow.pe'),
+  ];
 
   const clientes = [];
 

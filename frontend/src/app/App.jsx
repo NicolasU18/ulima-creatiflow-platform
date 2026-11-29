@@ -1,11 +1,22 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import ProtectedRoute from '../iam/components/ProtectedRoute';
+import Layout from './Layout';
 import AuthPage from '../iam/pages/AuthPage';
+import Placeholder from './Placeholder';
 
 export default function App() {
   return (
     <Routes>
+      <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<AuthPage />} />
-      <Route path="*" element={<Navigate to="/login" replace />} />
+      <Route element={<ProtectedRoute />}>
+        <Route element={<Layout />}>
+          <Route path="/clientes" element={<Placeholder title="Clientes" />} />
+          <Route path="/proyectos" element={<Placeholder title="Proyectos" />} />
+          <Route path="/entregables" element={<Placeholder title="Entregables pendientes" />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to="/clientes" replace />} />
     </Routes>
   );
 }

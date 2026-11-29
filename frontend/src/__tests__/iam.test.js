@@ -1,4 +1,4 @@
-// Pruebas de aceptación del contexto IAM: HU-01 (HU-02 se agrega después).
+// Pruebas de aceptación del contexto IAM: HU-01 y HU-02.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { call } from './helpers';
 import { resetDb, loadDb } from '../mock-api/db';
@@ -40,16 +40,60 @@ describe('HU-01 Registrar usuario', () => {
   });
 
   it('Esc. 6: la contraseña no se guarda ni se devuelve en texto legible', async () => {
-    const res = await call('POST', '/api/v1/authentication/sign-up', { nombre: 'Ana', correo: 'ana@correo.com', password: 'Clave2026' });
+    await call('POST', '/api/v1/authentication/sign-up', { nombre: 'Ana', correo: 'ana@correo.com', password: 'Clave2026' });
     const stored = loadDb().usuarios[0];
     expect(JSON.stringify(stored)).not.toContain('Clave2026');
+    const res = await call('POST', '/api/v1/authentication/sign-in', { correo: 'ana@correo.com', password: 'Clave2026' });
+    expect(res.status).toBe(200);
     expect(JSON.stringify(res.data)).not.toMatch(/Clave2026|passwordHash|salt/);
-    // La parte de "iniciar sesión" de este escenario se prueba al agregar HU-02.
   });
 
   it('Esc. 7: contraseña de solo números es rechazada', async () => {
     const res = await call('POST', '/api/v1/authentication/sign-up', { nombre: 'Ana', correo: 'ana@correo.com', password: '12345678' });
     expect(res.status).toBe(400);
     expect(res.data.errors.password).toBe('La contraseña debe incluir letras.');
+  });
+});
+
+describe('HU-02 Iniciar sesión', () => {
+  beforeEach(async () => {
+    await call('POST', '/api/v1/authentication/sign-up', { nombre: 'Ana', correo: 'ana@correo.com', password: 'Clave2026' });
+  });
+
+  it('Esc. 1: credenciales válidas inician sesión (la interfaz abre la lista de clientes)', async () => {
+    const res = await call('POST', '/api/v1/authentication/sign-in', { correo: 'ana@correo.com', password: 'Clave2026' });
+    expect(res.status).toBe(200);
+    expect(res.data.token).toBeTruthy();
+    const me = await call('GET', '/api/v1/users/me', null, res.data.token);
+    expect(me.status).toBe(200);
+    expect(me.data.correo).toBe('ana@correo.com');
+  });
+
+  it('Esc. 2: contraseña incorrecta no inicia sesión', async () => {
+    const res = await call('POST', '/api/v1/authentication/sign-in', { correo: 'ana@correo.com', password: 'OtraClave1' });
+    expect(res.status).toBe(401);
+    // Formato ProblemDetail (RFC 9457), el mismo que devuelve Spring Boot.
+    expect(res.data).toMatchObject({ type: 'about:blank', title: 'Unauthorized', status: 401 });
+    expect(res.data.detail).toBe('El correo o la contraseña son incorrectos.');
+  });
+
+  it('Esc. 3: sin sesión se deniega el acceso a información privada', async () => {
+    // Toda ruta privada responde 401 sin token válido (las de clientes también, ver crm.test.js).
+    const res = await call('GET', '/api/v1/users/me');
+    expect(res.status).toBe(401);
+    const fake = await call('GET', '/api/v1/users/me', null, 'token-inventado');
+    expect(fake.status).toBe(401);
+  });
+
+  it('Esc. 4: correo inexistente muestra el mismo aviso general', async () => {
+    const res = await call('POST', '/api/v1/authentication/sign-in', { correo: 'desconocido@correo.com', password: 'Clave2026' });
+    expect(res.status).toBe(401);
+    expect(res.data.detail).toBe('El correo o la contraseña son incorrectos.');
+  });
+
+  it('Cierre de sesión invalida el token', async () => {
+    const { data } = await call('POST', '/api/v1/authentication/sign-in', { correo: 'ana@correo.com', password: 'Clave2026' });
+    await call('POST', '/api/v1/authentication/sign-out', null, data.token);
+    expect((await call('GET', '/api/v1/users/me', null, data.token)).status).toBe(401);
   });
 });

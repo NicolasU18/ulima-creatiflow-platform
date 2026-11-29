@@ -1,4 +1,4 @@
-// Reglas del contexto IAM (cuenta del freelancer): HU-01. Las de HU-02 se agregan después.
+// Reglas del contexto IAM (cuenta del freelancer): HU-01 y HU-02.
 // Las usa el formulario (aviso inmediato) y la API (validación real). El backend debe replicarlas.
 import { isBlank, isValidEmail } from '../../shared/utils/validation';
 
@@ -22,5 +22,13 @@ export function validateSignUp({ nombre, correo, password }) {
 
   const passwordError = validatePassword(password);
   if (passwordError) errors.password = passwordError;
+  return errors;
+}
+
+export function validateSignIn({ correo, password }) {
+  const errors = {};
+  if (isBlank(correo)) errors.correo = 'El correo es obligatorio.';
+  else if (!isValidEmail(correo)) errors.correo = 'El correo no tiene un formato válido.';
+  if (isBlank(password)) errors.password = 'La contraseña es obligatoria.';
   return errors;
 }
