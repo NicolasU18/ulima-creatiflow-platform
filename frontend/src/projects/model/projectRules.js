@@ -1,0 +1,23 @@
+// Reglas de proyectos: HU-09 Crear proyecto. Los filtros (HU-10) se agregan después.
+// Los estados viajan en la API como constantes (igual que un enum de Java: PENDIENTE, EN_CURSO...)
+// y la interfaz muestra su etiqueta legible.
+import { isBlank } from '../../shared/utils/validation';
+
+export const ProjectStatus = Object.freeze({ PENDIENTE: 'PENDIENTE', EN_CURSO: 'EN_CURSO', FINALIZADO: 'FINALIZADO' });
+
+const LABELS = Object.freeze({ PENDIENTE: 'Pendiente', EN_CURSO: 'En curso', FINALIZADO: 'Finalizado' });
+
+export const projectStatusLabel = (status) => LABELS[status] ?? status;
+
+// Las fechas llegan como texto 'AAAA-MM-DD' (formato de <input type="date"> y de LocalDate en Java).
+export function validateProject({ nombre, clienteId, fechaInicio, fechaFin }) {
+  const errors = {};
+  if (isBlank(nombre)) errors.nombre = 'El nombre es obligatorio.';
+  if (isBlank(clienteId)) errors.clienteId = 'El cliente es obligatorio.';
+  if (isBlank(fechaInicio)) errors.fechaInicio = 'La fecha de inicio es obligatoria.';
+  if (isBlank(fechaFin)) errors.fechaFin = 'La fecha estimada de fin es obligatoria.';
+  if (!isBlank(fechaInicio) && !isBlank(fechaFin) && fechaFin < fechaInicio) {
+    errors.fechaFin = 'La fecha de fin no puede ser anterior a la de inicio.';
+  }
+  return errors;
+}
