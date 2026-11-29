@@ -1,0 +1,6 @@
+// 'AAAA-MM-DD' -> 'DD/MM/AAAA'
+export function formatDate(isoDate) {
+  if (!isoDate) return '';
+  const [year, month, day] = isoDate.split('-');
+  return `${day}/${month}/${year}`;
+}
