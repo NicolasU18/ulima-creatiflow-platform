@@ -1,4 +1,4 @@
-// M-03. Cartera de clientes: registro (HU-05). La búsqueda (HU-06) se agrega después.
+// M-03. Cartera de clientes: registro (HU-05) y consulta/búsqueda (HU-06).
 import { useEffect, useState } from 'react';
 import Field from '../../shared/components/Field';
 import Alert from '../../shared/components/Alert';
@@ -10,6 +10,7 @@ const emptyClient = { nombre: '', empresa: '', correo: '', telefono: '', notas: 
 
 export default function ClientsPage() {
   const [clients, setClients] = useState([]);
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
@@ -20,15 +21,19 @@ export default function ClientsPage() {
   const [success, setSuccess] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const loadClients = () => {
+  const loadClients = (query) => {
     setLoading(true);
-    clientService.getAll()
+    clientService.getAll(query)
       .then((data) => { setClients(data); setLoadError(''); })
       .catch((error) => setLoadError(error.message))
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => { loadClients(); }, []);
+  // Se vuelve a consultar cada vez que cambia el texto de búsqueda (con una pequeña espera).
+  useEffect(() => {
+    const timer = setTimeout(() => loadClients(search.trim()), 200);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const openForm = () => { setShowForm(true); setSuccess(''); };
   const closeForm = () => { setShowForm(false); setForm(emptyClient); setErrors({}); setFormError(''); };
@@ -44,7 +49,7 @@ export default function ClientsPage() {
       const created = await clientService.create(form);
       setSuccess(`Cliente "${created.nombre}" registrado correctamente.`);
       closeForm();
-      loadClients();
+      loadClients(search.trim());
     } catch (error) {
       setErrors(error.errors ?? {});
       setFormError(error.errors ? '' : error.message);
@@ -57,18 +62,23 @@ export default function ClientsPage() {
 
   let emptyMessage = null;
   if (!loading && clients.length === 0) {
-    emptyMessage = 'Aún no tienes clientes registrados. Usa "Nuevo cliente" para agregar el primero.';
+    emptyMessage = search.trim()
+      ? 'No existen clientes que coincidan con la búsqueda.'
+      : 'Aún no tienes clientes registrados. Usa "Nuevo cliente" para agregar el primero.';
   }
 
   return (
     <>
       <header className="page-header">
         <h1>Clientes</h1>
-        <p>Registra tu cartera de clientes.</p>
+        <p>Consulta y registra tu cartera de clientes.</p>
       </header>
 
       <div className="toolbar">
-        <div />
+        <div className="field grow">
+          <label htmlFor="buscar">Buscar por nombre o empresa</label>
+          <input id="buscar" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Ej. Estudio Luna" />
+        </div>
         <button type="button" className="btn" onClick={openForm}>Nuevo cliente</button>
       </div>
 

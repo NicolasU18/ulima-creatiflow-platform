@@ -1,14 +1,18 @@
-// API simulada del contexto CRM: HU-05 Registrar cliente. La búsqueda y el orden (HU-06) se agregan después.
+// API simulada del contexto CRM: HU-05 Registrar cliente y HU-06 Consultar y buscar clientes.
 import { saveDb } from '../db';
 import { ok, fail, nextId, clean } from '../support';
-import { hasErrors } from '../../shared/utils/validation';
+import { hasErrors, normalizeText } from '../../shared/utils/validation';
 import { validateClient } from '../../crm/model/clientRules';
 
 const withoutOwner = ({ usuarioId, ...client }) => client;
 
-function getAllClients({ db, user }) {
-  // Solo la cartera del freelancer autenticado.
-  return ok(db.clientes.filter((c) => c.usuarioId === user.id).map(withoutOwner));
+function getAllClients({ db, query, user }) {
+  const q = normalizeText(query.q);
+  const result = db.clientes
+    .filter((c) => c.usuarioId === user.id) // solo la cartera del freelancer autenticado
+    .filter((c) => !q || normalizeText(c.nombre).includes(q) || normalizeText(c.empresa).includes(q))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }));
+  return ok(result.map(withoutOwner));
 }
 
 function createClient({ db, body, user }) {
