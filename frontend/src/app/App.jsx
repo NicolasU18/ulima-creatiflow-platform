@@ -1,10 +1,11 @@
-import Placeholder from './Placeholder';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import AuthPage from '../iam/pages/AuthPage';
 
-// Base del proyecto: las rutas de cada módulo se agregan en las siguientes partes.
 export default function App() {
   return (
-    <main className="content">
-      <Placeholder title="CreatiFlow" />
-    </main>
+    <Routes>
+      <Route path="/login" element={<AuthPage />} />
+      <Route path="*" element={<Navigate to="/login" replace />} />
+    </Routes>
   );
 }
