@@ -31,7 +31,14 @@ export async function buildSeed() {
     { id: 4, usuarioId: 2, clienteId: 4, nombre: 'Rediseño de empaque', descripcion: '', fechaInicio: '2026-10-01', fechaFin: '2026-12-01', estado: 'PENDIENTE' },
   ];
 
-  const entregables = [];
+  const entregables = [
+    { id: 1, proyectoId: 1, titulo: 'Propuesta de logotipo', fechaEntrega: '2026-10-20', estado: 'PENDIENTE', fechaMarcado: null },
+    { id: 2, proyectoId: 1, titulo: 'Bocetos aprobados', fechaEntrega: '2026-10-15', estado: 'PENDIENTE', fechaMarcado: null },
+    { id: 3, proyectoId: 1, titulo: 'Paleta y tipografías', fechaEntrega: '2026-10-14', estado: 'ENTREGADO', fechaMarcado: '2026-10-14' },
+    { id: 4, proyectoId: 3, titulo: 'Fotos editadas (20)', fechaEntrega: '2026-11-05', estado: 'PENDIENTE', fechaMarcado: null },
+    { id: 5, proyectoId: 2, titulo: 'Piezas para redes', fechaEntrega: '2026-11-15', estado: 'PENDIENTE', fechaMarcado: null },
+    { id: 6, proyectoId: 4, titulo: 'Mockup de empaque', fechaEntrega: '2026-10-25', estado: 'PENDIENTE', fechaMarcado: null },
+  ];
 
   return { version: DB_VERSION, usuarios, clientes, proyectos, entregables, sesiones: [] };
 }

@@ -8,7 +8,7 @@ const STORAGE_KEY = 'creatiflow_db';
 
 // Si cambian la forma de los datos o los datos de demostración (seed.js), se sube la versión:
 // así el navegador descarta lo guardado y vuelve a cargar los datos de demostración.
-export const DB_VERSION = 4;
+export const DB_VERSION = 5;
 
 const emptyDb = () => ({ version: DB_VERSION, usuarios: [], clientes: [], proyectos: [], entregables: [], sesiones: [] });
 

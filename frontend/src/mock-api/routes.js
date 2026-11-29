@@ -2,5 +2,6 @@
 import { iamRoutes } from './handlers/iamApi';
 import { crmRoutes } from './handlers/crmApi';
 import { projectsRoutes } from './handlers/projectsApi';
+import { deliverablesRoutes } from './handlers/deliverablesApi';
 
-export const routes = [...iamRoutes, ...crmRoutes, ...projectsRoutes];
+export const routes = [...iamRoutes, ...crmRoutes, ...projectsRoutes, ...deliverablesRoutes];
