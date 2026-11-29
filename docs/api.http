@@ -1,0 +1,123 @@
+### Contrato de la API de CreatiFlow (Sprint 01).
+### Sirve para probar el backend cuando exista (IntelliJ HTTP Client o extensión REST Client de VS Code).
+### Mismo estilo que demo.http del repositorio de referencia. Los ids empiezan en 1 en una base vacía.
+
+@host = http://localhost:8080
+
+### HU-01 Registrar usuario  ->  201 { id, nombre, correo }
+POST {{host}}/api/v1/authentication/sign-up
+Content-Type: application/json
+
+{ "nombre": "Ana Torres", "correo": "ana@correo.com", "password": "Clave2026" }
+
+### HU-01 esc. 2: mismo correo  ->  409 "El correo ya está registrado."
+POST {{host}}/api/v1/authentication/sign-up
+Content-Type: application/json
+
+{ "nombre": "Otra", "correo": "ana@correo.com", "password": "Clave2026" }
+
+### HU-01 esc. 3: contraseña corta  ->  400 errors.password
+POST {{host}}/api/v1/authentication/sign-up
+Content-Type: application/json
+
+{ "nombre": "Ana", "correo": "ana2@correo.com", "password": "Clave1" }
+
+### HU-02 Iniciar sesión  ->  200 { token, user }   (copiar el token abajo)
+POST {{host}}/api/v1/authentication/sign-in
+Content-Type: application/json
+
+{ "correo": "ana@correo.com", "password": "Clave2026" }
+
+@token = PEGAR_AQUI_EL_TOKEN
+
+### HU-02 esc. 3: sin token  ->  401
+GET {{host}}/api/v1/clients
+
+### Usuario de la sesión
+GET {{host}}/api/v1/users/me
+Authorization: Bearer {{token}}
+
+### HU-05 Registrar cliente  ->  201
+POST {{host}}/api/v1/clients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombre": "Estudio Luna", "empresa": "Estudio Luna SAC", "correo": "contacto@estudioluna.pe", "telefono": "987 654 321", "notas": "" }
+
+### HU-05 esc. 3: sin medio de contacto  ->  400 errors.contacto
+POST {{host}}/api/v1/clients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombre": "Sin contacto" }
+
+### HU-06 Consultar y buscar clientes (orden alfabético; búsqueda sin mayúsculas ni tildes)
+GET {{host}}/api/v1/clients?q=luna
+Authorization: Bearer {{token}}
+
+### HU-09 Crear proyecto  ->  201 con estado PENDIENTE
+POST {{host}}/api/v1/projects
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombre": "Identidad visual", "clienteId": 1, "descripcion": "Logotipo, paleta y manual de marca", "fechaInicio": "2026-10-12", "fechaFin": "2026-10-30" }
+
+### HU-09 esc. 3: fin antes del inicio  ->  400 errors.fechaFin
+POST {{host}}/api/v1/projects
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombre": "X", "clienteId": 1, "fechaInicio": "2026-10-12", "fechaFin": "2026-10-01" }
+
+### HU-10 Listar proyectos y filtrar (TODOS | PENDIENTE | EN_CURSO | FINALIZADO)
+GET {{host}}/api/v1/projects?estado=PENDIENTE
+Authorization: Bearer {{token}}
+
+### HU-10 esc. 6: estado no previsto  ->  400
+GET {{host}}/api/v1/projects?estado=CANCELADO
+Authorization: Bearer {{token}}
+
+### Detalle del proyecto
+GET {{host}}/api/v1/projects/1
+Authorization: Bearer {{token}}
+
+### HU-12 (adelanto del Sprint 2) Actualizar estado: solo avanza un paso PENDIENTE -> EN_CURSO -> FINALIZADO
+### 409 si salta o retrocede ("No se puede pasar de Pendiente a Finalizado.") o si hay entregables pendientes al finalizar
+PATCH {{host}}/api/v1/projects/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "estado": "EN_CURSO" }
+
+### HU-12 esc. 4: estado ajeno al catálogo  ->  400 errors.estado
+PATCH {{host}}/api/v1/projects/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "estado": "CANCELADO" }
+
+### Entregables del proyecto (ordenados por fecha)
+GET {{host}}/api/v1/projects/1/deliverables
+Authorization: Bearer {{token}}
+
+### HU-15 Registrar entregable  ->  201 con estado PENDIENTE
+POST {{host}}/api/v1/projects/1/deliverables
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "titulo": "Manual de marca", "fechaEntrega": "2026-10-30" }
+
+### HU-15 esc. 3: fecha antes del inicio del proyecto  ->  400 errors.fechaEntrega
+POST {{host}}/api/v1/projects/1/deliverables
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "titulo": "Manual de marca", "fechaEntrega": "2026-10-01" }
+
+### HU-17 Entregables pendientes ordenados por fecha
+GET {{host}}/api/v1/deliverables/pending
+Authorization: Bearer {{token}}
+
+### Cerrar sesión  ->  204
+POST {{host}}/api/v1/authentication/sign-out
+Authorization: Bearer {{token}}
